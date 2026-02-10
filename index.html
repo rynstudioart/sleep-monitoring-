@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sleep Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'Nunito', sans-serif;
+    }
+    .day-cell {
+      transition: all 0.2s ease;
+    }
+    .day-cell:hover {
+      transform: scale(1.05);
+    }
+    .goal-met {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    }
+    .goal-partial {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    }
+    .moon-icon {
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-900 text-white overflow-auto">
+  <div id="app" class="h-full w-full p-4 md:p-6"><!-- Header -->
+   <div class="text-center mb-6">
+    <div class="flex items-center justify-center gap-3 mb-2">
+     <svg class="w-10 h-10 moon-icon text-yellow-300" fill="currentColor" viewbox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+     </svg>
+     <h1 id="app-title" class="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-transparent">Sleep Tracker</h1>
+    </div>
+    <p class="text-indigo-300 text-sm md:text-base">Track your sleep, reach your goals</p>
+   </div><!-- Goal Setting -->
+   <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 mb-6 max-w-md mx-auto">
+    <div class="flex items-center justify-between"><span id="goal-label" class="text-indigo-200 font-semibold">Daily Goal</span>
+     <div class="flex items-center gap-2"><button id="goal-decrease" class="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center font-bold transition-colors">−</button> <span id="goal-display" class="text-2xl font-bold text-white w-16 text-center">8h</span> <button id="goal-increase" class="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center font-bold transition-colors">+</button>
+     </div>
+    </div>
+   </div><!-- Month Navigation -->
+   <div class="flex items-center justify-center gap-4 mb-4"><button id="prev-month" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+     </svg></button>
+    <h2 id="month-year" class="text-xl font-bold text-white min-w-48 text-center">January 2025</h2><button id="next-month" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+     </svg></button>
+   </div><!-- Stats -->
+   <div id="stats" class="grid grid-cols-3 gap-3 mb-4 max-w-md mx-auto">
+    <div class="bg-white/10 rounded-xl p-3 text-center">
+     <div id="stat-achieved" class="text-2xl font-bold text-green-400">
+      0
+     </div>
+     <div class="text-xs text-indigo-300">
+      Goals Met
+     </div>
+    </div>
+    <div class="bg-white/10 rounded-xl p-3 text-center">
+     <div id="stat-partial" class="text-2xl font-bold text-yellow-400">
+      0
+     </div>
+     <div class="text-xs text-indigo-300">
+      Partial
+     </div>
+    </div>
+    <div class="bg-white/10 rounded-xl p-3 text-center">
+     <div id="stat-avg" class="text-2xl font-bold text-purple-400">
+      0h
+     </div>
+     <div class="text-xs text-indigo-300">
+      Average
+     </div>
+    </div>
+   </div><!-- Calendar -->
+   <div class="bg-white/5 backdrop-blur-sm rounded-2xl p-3 md:p-4 max-w-lg mx-auto"><!-- Day Headers -->
+    <div class="grid grid-cols-7 gap-1 mb-2">
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Sun
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Mon
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Tue
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Wed
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Thu
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Fri
+     </div>
+     <div class="text-center text-xs font-semibold text-indigo-400 py-1">
+      Sat
+     </div>
+    </div><!-- Calendar Grid -->
+    <div id="calendar-grid" class="grid grid-cols-7 gap-1"><!-- Days will be generated here -->
+    </div>
+   </div><!-- Legend -->
+   <div class="flex justify-center gap-4 mt-4 text-xs">
+    <div class="flex items-center gap-1">
+     <div class="w-4 h-4 rounded goal-met"></div><span class="text-indigo-300">Goal Met</span>
+    </div>
+    <div class="flex items-center gap-1">
+     <div class="w-4 h-4 rounded goal-partial"></div><span class="text-indigo-300">Partial</span>
+    </div>
+    <div class="flex items-center gap-1">
+     <div class="w-4 h-4 rounded bg-white/10"></div><span class="text-indigo-300">No Data</span>
+    </div>
+   </div><!-- Sleep Entry Modal -->
+   <div id="modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+     <h3 id="modal-title" class="text-xl font-bold text-white mb-4 text-center">Log Sleep</h3>
+     <p id="modal-date" class="text-indigo-300 text-center mb-4">January 1, 2025</p>
+     <div class="mb-6"><label class="block text-indigo-200 text-sm mb-2 text-center">Hours Slept</label>
+      <div class="flex items-center justify-center gap-3"><button id="hours-decrease" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-2xl font-bold transition-colors">−</button> <span id="hours-display" class="text-4xl font-bold text-white w-20 text-center">7</span> <button id="hours-increase" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-2xl font-bold transition-colors">+</button>
+      </div>
+     </div>
+     <div class="flex gap-3"><button id="modal-cancel" class="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-semibold transition-colors"> Cancel </button> <button id="modal-save" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold transition-colors"> Save </button>
+     </div><button id="modal-delete" class="w-full mt-3 py-2 rounded-xl text-red-400 hover:bg-red-500/20 font-semibold transition-colors hidden"> Delete Entry </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      app_title: 'Sleep Tracker',
+      goal_label: 'Daily Goal',
+      sleep_goal: 8,
+      background_color: '#1e1b4b',
+      surface_color: '#312e81',
+      text_color: '#c7d2fe',
+      primary_action_color: '#6366f1',
+      secondary_action_color: '#8b5cf6'
+    };
+
+    let config = { ...defaultConfig };
+    let sleepData = [];
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+    let selectedDate = null;
+    let selectedHours = 7;
+    let isLoading = false;
+
+    // Data Handler for SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        sleepData = data;
+        renderCalendar();
+        updateStats();
+      }
+    };
+
+    // Element SDK initialization
+    async function initElementSdk() {
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.background_color || defaultConfig.background_color,
+                set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => cfg.surface_color || defaultConfig.surface_color,
+                set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+              },
+              {
+                get: () => cfg.text_color || defaultConfig.text_color,
+                set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => cfg.primary_action_color || defaultConfig.primary_action_color,
+                set: (v) => { cfg.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+              },
+              {
+                get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (v) => { cfg.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['app_title', cfg.app_title || defaultConfig.app_title],
+            ['goal_label', cfg.goal_label || defaultConfig.goal_label]
+          ])
+        });
+        config = { ...defaultConfig, ...window.elementSdk.config };
+      }
+    }
+
+    function applyConfig() {
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('goal-label').textContent = config.goal_label || defaultConfig.goal_label;
+      document.getElementById('goal-display').textContent = `${config.sleep_goal || defaultConfig.sleep_goal}h`;
+    }
+
+    // Data SDK initialization
+    async function initDataSdk() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                          'July', 'August', 'September', 'October', 'November', 'December'];
+      
+      document.getElementById('month-year').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const today = new Date();
+      const goal = config.sleep_goal || defaultConfig.sleep_goal;
+      
+      grid.innerHTML = '';
+      
+      // Empty cells for days before the first of the month
+      for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'aspect-square';
+        grid.appendChild(emptyCell);
+      }
+      
+      // Day cells
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const entry = sleepData.find(e => e.date === dateStr);
+        const isToday = today.getDate() === day && today.getMonth() === currentMonth && today.getFullYear() === currentYear;
+        const isFuture = new Date(currentYear, currentMonth, day) > today;
+        
+        const cell = document.createElement('button');
+        cell.className = 'day-cell aspect-square rounded-lg flex flex-col items-center justify-center text-sm font-semibold relative';
+        
+        if (isFuture) {
+          cell.className += ' bg-white/5 text-white/30 cursor-not-allowed';
+          cell.disabled = true;
+        } else if (entry) {
+          if (entry.hours_slept >= goal) {
+            cell.className += ' goal-met text-white';
+          } else {
+            cell.className += ' goal-partial text-white';
+          }
+        } else {
+          cell.className += ' bg-white/10 hover:bg-white/20 text-white';
+        }
+        
+        if (isToday) {
+          cell.className += ' ring-2 ring-yellow-400';
+        }
+        
+        cell.innerHTML = `
+          <span>${day}</span>
+          ${entry ? `<span class="text-xs opacity-80">${entry.hours_slept}h</span>` : ''}
+        `;
+        
+        if (!isFuture) {
+          cell.addEventListener('click', () => openModal(dateStr, day, entry));
+        }
+        
+        grid.appendChild(cell);
+      }
+    }
+
+    function updateStats() {
+      const goal = config.sleep_goal || defaultConfig.sleep_goal;
+      const monthEntries = sleepData.filter(e => {
+        const entryDate = new Date(e.date);
+        return entryDate.getMonth() === currentMonth && entryDate.getFullYear() === currentYear;
+      });
+      
+      const achieved = monthEntries.filter(e => e.hours_slept >= goal).length;
+      const partial = monthEntries.filter(e => e.hours_slept > 0 && e.hours_slept < goal).length;
+      const totalHours = monthEntries.reduce((sum, e) => sum + e.hours_slept, 0);
+      const avg = monthEntries.length > 0 ? (totalHours / monthEntries.length).toFixed(1) : 0;
+      
+      document.getElementById('stat-achieved').textContent = achieved;
+      document.getElementById('stat-partial').textContent = partial;
+      document.getElementById('stat-avg').textContent = `${avg}h`;
+    }
+
+    function openModal(dateStr, day, existingEntry) {
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                          'July', 'August', 'September', 'October', 'November', 'December'];
+      
+      selectedDate = dateStr;
+      selectedHours = existingEntry ? existingEntry.hours_slept : 7;
+      
+      document.getElementById('modal-date').textContent = `${monthNames[currentMonth]} ${day}, ${currentYear}`;
+      document.getElementById('hours-display').textContent = selectedHours;
+      document.getElementById('modal-delete').classList.toggle('hidden', !existingEntry);
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+      selectedDate = null;
+    }
+
+    async function saveSleepEntry() {
+      if (!selectedDate || isLoading) return;
+      
+      const existingEntry = sleepData.find(e => e.date === selectedDate);
+      const goal = config.sleep_goal || defaultConfig.sleep_goal;
+      const goalMet = selectedHours >= goal;
+      
+      isLoading = true;
+      document.getElementById('modal-save').textContent = 'Saving...';
+      document.getElementById('modal-save').disabled = true;
+      
+      try {
+        if (existingEntry) {
+          const result = await window.dataSdk.update({
+            ...existingEntry,
+            hours_slept: selectedHours,
+            goal_met: goalMet
+          });
+          if (!result.isOk) {
+            showError('Failed to update entry');
+          }
+        } else {
+          if (sleepData.length >= 999) {
+            showError('Maximum entries reached (999). Please delete some old entries.');
+            return;
+          }
+          const result = await window.dataSdk.create({
+            date: selectedDate,
+            hours_slept: selectedHours,
+            goal_met: goalMet
+          });
+          if (!result.isOk) {
+            showError('Failed to save entry');
+          }
+        }
+      } finally {
+        isLoading = false;
+        document.getElementById('modal-save').textContent = 'Save';
+        document.getElementById('modal-save').disabled = false;
+        closeModal();
+      }
+    }
+
+    async function deleteEntry() {
+      if (!selectedDate || isLoading) return;
+      
+      const existingEntry = sleepData.find(e => e.date === selectedDate);
+      if (!existingEntry) return;
+      
+      isLoading = true;
+      document.getElementById('modal-delete').textContent = 'Deleting...';
+      document.getElementById('modal-delete').disabled = true;
+      
+      try {
+        const result = await window.dataSdk.delete(existingEntry);
+        if (!result.isOk) {
+          showError('Failed to delete entry');
+        }
+      } finally {
+        isLoading = false;
+        document.getElementById('modal-delete').textContent = 'Delete Entry';
+        document.getElementById('modal-delete').disabled = false;
+        closeModal();
+      }
+    }
+
+    function showError(message) {
+      // Create inline error toast
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Event Listeners
+    document.getElementById('goal-decrease').addEventListener('click', () => {
+      const currentGoal = config.sleep_goal || defaultConfig.sleep_goal;
+      if (currentGoal > 4) {
+        config.sleep_goal = currentGoal - 1;
+        if (window.elementSdk) {
+          window.elementSdk.setConfig({ sleep_goal: config.sleep_goal });
+        }
+        document.getElementById('goal-display').textContent = `${config.sleep_goal}h`;
+        updateStats();
+      }
+    });
+
+    document.getElementById('goal-increase').addEventListener('click', () => {
+      const currentGoal = config.sleep_goal || defaultConfig.sleep_goal;
+      if (currentGoal < 12) {
+        config.sleep_goal = currentGoal + 1;
+        if (window.elementSdk) {
+          window.elementSdk.setConfig({ sleep_goal: config.sleep_goal });
+        }
+        document.getElementById('goal-display').textContent = `${config.sleep_goal}h`;
+        updateStats();
+      }
+    });
+
+    document.getElementById('prev-month').addEventListener('click', () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+      updateStats();
+    });
+
+    document.getElementById('next-month').addEventListener('click', () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+      updateStats();
+    });
+
+    document.getElementById('hours-decrease').addEventListener('click', () => {
+      if (selectedHours > 0) {
+        selectedHours--;
+        document.getElementById('hours-display').textContent = selectedHours;
+      }
+    });
+
+    document.getElementById('hours-increase').addEventListener('click', () => {
+      if (selectedHours < 24) {
+        selectedHours++;
+        document.getElementById('hours-display').textContent = selectedHours;
+      }
+    });
+
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    document.getElementById('modal-save').addEventListener('click', saveSleepEntry);
+    document.getElementById('modal-delete').addEventListener('click', deleteEntry);
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') closeModal();
+    });
+
+    // Initialize
+    async function init() {
+      await initElementSdk();
+      await initDataSdk();
+      applyConfig();
+      renderCalendar();
+      updateStats();
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cbd5ee2f6050f92',t:'MTc3MDc0NTAwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
